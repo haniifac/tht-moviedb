@@ -10,7 +10,7 @@ createdb:
 dropdb:
 	docker exec -it pg12-movie dropdb movie_db
 
-new_migrate:
+newmigrate:
 	migrate create -ext sql -dir db/migration -seq $(name)
 
 count ?=
@@ -24,4 +24,4 @@ sqlc:
 	sqlc generate
 
 
-.PHONY: server new_migrate migrateup migratedown sqlc postgres createdb dropdb
+.PHONY: server newmigrate migrateup migratedown sqlc postgres createdb dropdb
