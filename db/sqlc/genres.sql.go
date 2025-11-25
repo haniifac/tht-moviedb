@@ -47,10 +47,16 @@ func (q *Queries) GetGenre(ctx context.Context, id int64) (Genre, error) {
 const listGenres = `-- name: ListGenres :many
 SELECT id, name FROM genres
 ORDER BY id
+LIMIT $1 OFFSET $2
 `
 
-func (q *Queries) ListGenres(ctx context.Context) ([]Genre, error) {
-	rows, err := q.db.QueryContext(ctx, listGenres)
+type ListGenresParams struct {
+	Limit  int32 `json:"limit"`
+	Offset int32 `json:"offset"`
+}
+
+func (q *Queries) ListGenres(ctx context.Context, arg ListGenresParams) ([]Genre, error) {
+	rows, err := q.db.QueryContext(ctx, listGenres, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}

@@ -12,22 +12,20 @@ import (
 
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (
-    id,
     name,
     date_of_birth
 ) VALUES (
-    $1, $2, $3
+    $1, $2
 ) RETURNING id, name, date_of_birth
 `
 
 type CreateUserParams struct {
-	ID          int64     `json:"id"`
 	Name        string    `json:"name"`
 	DateOfBirth time.Time `json:"date_of_birth"`
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, createUser, arg.ID, arg.Name, arg.DateOfBirth)
+	row := q.db.QueryRowContext(ctx, createUser, arg.Name, arg.DateOfBirth)
 	var i User
 	err := row.Scan(&i.ID, &i.Name, &i.DateOfBirth)
 	return i, err

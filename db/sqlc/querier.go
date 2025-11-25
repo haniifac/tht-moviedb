@@ -31,7 +31,7 @@ type Querier interface {
 	ListActors(ctx context.Context) ([]Actor, error)
 	ListCountries(ctx context.Context) ([]Country, error)
 	ListCountryMovies(ctx context.Context, countryCode string) ([]Movie, error)
-	ListGenres(ctx context.Context) ([]Genre, error)
+	ListGenres(ctx context.Context, arg ListGenresParams) ([]Genre, error)
 	ListMovieActors(ctx context.Context, movieID int64) ([]Actor, error)
 	ListMovieAvailability(ctx context.Context, movieID int64) ([]Country, error)
 	ListMovies(ctx context.Context) ([]Movie, error)

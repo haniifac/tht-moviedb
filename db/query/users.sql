@@ -1,10 +1,9 @@
 -- name: CreateUser :one
 INSERT INTO users (
-    id,
     name,
     date_of_birth
 ) VALUES (
-    $1, $2, $3
+    $1, $2
 ) RETURNING *;
 
 -- name: GetUser :one
