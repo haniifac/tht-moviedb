@@ -12,7 +12,7 @@ CREATE TABLE "movie_availability"(
 CREATE TABLE "saved_movies"(
     "user_id" BIGINT NOT NULL,
     "movie_id" BIGINT NOT NULL,
-    "date_added " TIMESTAMPTZ NOT NULL DEFAULT now(),
+    "date_added" TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY ("user_id", "movie_id")
 );
 
