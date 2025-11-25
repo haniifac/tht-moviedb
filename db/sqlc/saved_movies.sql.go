@@ -27,29 +27,109 @@ func (q *Queries) GetSavedMovie(ctx context.Context, arg GetSavedMovieParams) (S
 	return i, err
 }
 
-const listUserSavedMovies = `-- name: ListUserSavedMovies :many
-SELECT m.id, m.title, m.year, m.genre_id
+const listUserSavedMoviesAsc = `-- name: ListUserSavedMoviesAsc :many
+SELECT 
+    m.id,
+    m.title,
+    m.year
 FROM movies m
-JOIN saved_movies sm ON m.id = sm.movie_id
-WHERE sm.user_id = $1
-ORDER BY sm.date_added DESC
+JOIN saved_movies sm
+    ON sm.movie_id = m.id
+JOIN movie_availability ma
+    ON ma.movie_id = m.id
+WHERE 
+    sm.user_id = $1
+    AND ma.country_code = $2
+ORDER BY m.year ASC
+LIMIT $3 OFFSET $4
 `
 
-func (q *Queries) ListUserSavedMovies(ctx context.Context, userID int64) ([]Movie, error) {
-	rows, err := q.db.QueryContext(ctx, listUserSavedMovies, userID)
+type ListUserSavedMoviesAscParams struct {
+	UserID      int64  `json:"user_id"`
+	CountryCode string `json:"country_code"`
+	Limit       int32  `json:"limit"`
+	Offset      int32  `json:"offset"`
+}
+
+type ListUserSavedMoviesAscRow struct {
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+	Year  int16  `json:"year"`
+}
+
+func (q *Queries) ListUserSavedMoviesAsc(ctx context.Context, arg ListUserSavedMoviesAscParams) ([]ListUserSavedMoviesAscRow, error) {
+	rows, err := q.db.QueryContext(ctx, listUserSavedMoviesAsc,
+		arg.UserID,
+		arg.CountryCode,
+		arg.Limit,
+		arg.Offset,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Movie{}
+	items := []ListUserSavedMoviesAscRow{}
 	for rows.Next() {
-		var i Movie
-		if err := rows.Scan(
-			&i.ID,
-			&i.Title,
-			&i.Year,
-			&i.GenreID,
-		); err != nil {
+		var i ListUserSavedMoviesAscRow
+		if err := rows.Scan(&i.ID, &i.Title, &i.Year); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUserSavedMoviesDesc = `-- name: ListUserSavedMoviesDesc :many
+SELECT 
+    m.id,
+    m.title,
+    m.year
+FROM movies m
+JOIN saved_movies sm
+    ON sm.movie_id = m.id
+JOIN movie_availability ma
+    ON ma.movie_id = m.id
+WHERE 
+    sm.user_id = $1
+    AND ma.country_code = $2
+ORDER BY m.year DESC
+LIMIT $3 OFFSET $4
+`
+
+type ListUserSavedMoviesDescParams struct {
+	UserID      int64  `json:"user_id"`
+	CountryCode string `json:"country_code"`
+	Limit       int32  `json:"limit"`
+	Offset      int32  `json:"offset"`
+}
+
+type ListUserSavedMoviesDescRow struct {
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+	Year  int16  `json:"year"`
+}
+
+func (q *Queries) ListUserSavedMoviesDesc(ctx context.Context, arg ListUserSavedMoviesDescParams) ([]ListUserSavedMoviesDescRow, error) {
+	rows, err := q.db.QueryContext(ctx, listUserSavedMoviesDesc,
+		arg.UserID,
+		arg.CountryCode,
+		arg.Limit,
+		arg.Offset,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUserSavedMoviesDescRow{}
+	for rows.Next() {
+		var i ListUserSavedMoviesDescRow
+		if err := rows.Scan(&i.ID, &i.Title, &i.Year); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
