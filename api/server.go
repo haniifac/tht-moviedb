@@ -33,7 +33,7 @@ func (server *Server) setRouter() {
 	// router.POST("/login", server.loginUser)
 
 	router.GET("/genres", server.ListGenres)
-	// router.GET("/movies", server.ListMovies)
+	router.GET("/movies", server.ListMovies)
 
 	// router.GET("/movies/favorite", server.ListFavoriteMovie)
 	// router.POST("/movies/favorite", server.AddFavoriteMovie)

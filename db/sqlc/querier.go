@@ -34,7 +34,7 @@ type Querier interface {
 	ListGenres(ctx context.Context, arg ListGenresParams) ([]Genre, error)
 	ListMovieActors(ctx context.Context, movieID int64) ([]Actor, error)
 	ListMovieAvailability(ctx context.Context, movieID int64) ([]Country, error)
-	ListMovies(ctx context.Context) ([]Movie, error)
+	ListMovies(ctx context.Context, arg ListMoviesParams) ([]ListMoviesRow, error)
 	ListUserSavedMovies(ctx context.Context, userID int64) ([]Movie, error)
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error)
 	RemoveActorFromMovie(ctx context.Context, arg RemoveActorFromMovieParams) error

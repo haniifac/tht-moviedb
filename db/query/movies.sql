@@ -8,8 +8,23 @@ SELECT * FROM movies
 WHERE id = $1 LIMIT 1;
 
 -- name: ListMovies :many
-SELECT * FROM movies
-ORDER BY id;
+SELECT 
+    m.id,
+    m.title,
+    m.year
+FROM movies m
+JOIN movie_availability ma
+    ON ma.movie_id = m.id
+WHERE 
+    ma.country_code = $1
+    AND m.genre_id = $2
+ORDER BY 
+    m.year * CASE 
+        WHEN @sort = 'ASC'  THEN 1
+        WHEN @sort = 'DESC' THEN -1
+        ELSE -1
+    END
+LIMIT $3 OFFSET $4;
 
 -- name: UpdateMovie :one
 UPDATE movies

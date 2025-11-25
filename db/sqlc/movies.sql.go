@@ -61,25 +61,55 @@ func (q *Queries) GetMovie(ctx context.Context, id int64) (Movie, error) {
 }
 
 const listMovies = `-- name: ListMovies :many
-SELECT id, title, year, genre_id FROM movies
-ORDER BY id
+SELECT 
+    m.id,
+    m.title,
+    m.year
+FROM movies m
+JOIN movie_availability ma
+    ON ma.movie_id = m.id
+WHERE 
+    ma.country_code = $1
+    AND m.genre_id = $2
+ORDER BY 
+    m.year * CASE 
+        WHEN $5 = 'ASC'  THEN 1
+        WHEN $5 = 'DESC' THEN -1
+        ELSE -1
+    END
+LIMIT $3 OFFSET $4
 `
 
-func (q *Queries) ListMovies(ctx context.Context) ([]Movie, error) {
-	rows, err := q.db.QueryContext(ctx, listMovies)
+type ListMoviesParams struct {
+	CountryCode string      `json:"country_code"`
+	GenreID     int64       `json:"genre_id"`
+	Limit       int32       `json:"limit"`
+	Offset      int32       `json:"offset"`
+	Sort        interface{} `json:"sort"`
+}
+
+type ListMoviesRow struct {
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+	Year  int16  `json:"year"`
+}
+
+func (q *Queries) ListMovies(ctx context.Context, arg ListMoviesParams) ([]ListMoviesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listMovies,
+		arg.CountryCode,
+		arg.GenreID,
+		arg.Limit,
+		arg.Offset,
+		arg.Sort,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Movie{}
+	items := []ListMoviesRow{}
 	for rows.Next() {
-		var i Movie
-		if err := rows.Scan(
-			&i.ID,
-			&i.Title,
-			&i.Year,
-			&i.GenreID,
-		); err != nil {
+		var i ListMoviesRow
+		if err := rows.Scan(&i.ID, &i.Title, &i.Year); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
