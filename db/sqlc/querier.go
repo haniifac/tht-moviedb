@@ -40,8 +40,8 @@ type Querier interface {
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error)
 	RemoveActorFromMovie(ctx context.Context, arg RemoveActorFromMovieParams) error
 	RemoveMovieAvailability(ctx context.Context, arg RemoveMovieAvailabilityParams) error
-	SaveMovie(ctx context.Context, arg SaveMovieParams) error
-	UnsaveMovie(ctx context.Context, arg UnsaveMovieParams) error
+	RemoveUserMovie(ctx context.Context, arg RemoveUserMovieParams) error
+	SaveUserMovie(ctx context.Context, arg SaveUserMovieParams) error
 	UpdateActor(ctx context.Context, arg UpdateActorParams) (Actor, error)
 	UpdateCountry(ctx context.Context, arg UpdateCountryParams) (Country, error)
 	UpdateGenre(ctx context.Context, arg UpdateGenreParams) (Genre, error)

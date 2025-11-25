@@ -1,9 +1,8 @@
--- name: SaveMovie :exec
+-- name: SaveUserMovie :exec
 INSERT INTO saved_movies (user_id, movie_id)
-VALUES ($1, $2)
-ON CONFLICT DO NOTHING;
+VALUES ($1, $2);
 
--- name: UnsaveMovie :exec
+-- name: RemoveUserMovie :exec
 DELETE FROM saved_movies
 WHERE user_id = $1 AND movie_id = $2;
 

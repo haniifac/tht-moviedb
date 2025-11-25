@@ -143,33 +143,32 @@ func (q *Queries) ListUserSavedMoviesDesc(ctx context.Context, arg ListUserSaved
 	return items, nil
 }
 
-const saveMovie = `-- name: SaveMovie :exec
-INSERT INTO saved_movies (user_id, movie_id)
-VALUES ($1, $2)
-ON CONFLICT DO NOTHING
-`
-
-type SaveMovieParams struct {
-	UserID  int64 `json:"user_id"`
-	MovieID int64 `json:"movie_id"`
-}
-
-func (q *Queries) SaveMovie(ctx context.Context, arg SaveMovieParams) error {
-	_, err := q.db.ExecContext(ctx, saveMovie, arg.UserID, arg.MovieID)
-	return err
-}
-
-const unsaveMovie = `-- name: UnsaveMovie :exec
+const removeUserMovie = `-- name: RemoveUserMovie :exec
 DELETE FROM saved_movies
 WHERE user_id = $1 AND movie_id = $2
 `
 
-type UnsaveMovieParams struct {
+type RemoveUserMovieParams struct {
 	UserID  int64 `json:"user_id"`
 	MovieID int64 `json:"movie_id"`
 }
 
-func (q *Queries) UnsaveMovie(ctx context.Context, arg UnsaveMovieParams) error {
-	_, err := q.db.ExecContext(ctx, unsaveMovie, arg.UserID, arg.MovieID)
+func (q *Queries) RemoveUserMovie(ctx context.Context, arg RemoveUserMovieParams) error {
+	_, err := q.db.ExecContext(ctx, removeUserMovie, arg.UserID, arg.MovieID)
+	return err
+}
+
+const saveUserMovie = `-- name: SaveUserMovie :exec
+INSERT INTO saved_movies (user_id, movie_id)
+VALUES ($1, $2)
+`
+
+type SaveUserMovieParams struct {
+	UserID  int64 `json:"user_id"`
+	MovieID int64 `json:"movie_id"`
+}
+
+func (q *Queries) SaveUserMovie(ctx context.Context, arg SaveUserMovieParams) error {
+	_, err := q.db.ExecContext(ctx, saveUserMovie, arg.UserID, arg.MovieID)
 	return err
 }

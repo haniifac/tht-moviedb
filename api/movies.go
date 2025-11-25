@@ -1,11 +1,14 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	db "github.com/haniifac/db/sqlc"
+	"github.com/lib/pq"
 )
 
 type ListMoviesRequest struct {
@@ -31,6 +34,12 @@ type ListFavoriteMoviesResponse struct {
 	MovieID string `json:"id"`
 	Title   string `json:"title"`
 	Year    int32  `json:"year"`
+}
+
+type AddFavoriteMovieRequest struct {
+	Country string `json:"country"`
+	UserID  int64  `json:"user_id"`
+	MovieID int64  `json:"movie_id"`
 }
 
 func (server *Server) ListMovies(ctx *gin.Context) {
@@ -135,4 +144,45 @@ func (server *Server) favoriteMoviesDescending(ctx *gin.Context, req ListFavorit
 	}
 
 	ctx.JSON(http.StatusOK, res)
+}
+
+func (server *Server) AddFavoriteMovie(ctx *gin.Context) {
+	var req AddFavoriteMovieRequest
+	err := ctx.ShouldBindJSON(&req)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, errResponse(err))
+	}
+
+	ma, err := server.store.ListMovieAvailability(ctx, req.MovieID)
+	if err != nil {
+		ctx.JSON(http.StatusNotFound, errResponse(err))
+	}
+
+	if !slices.ContainsFunc(ma, func(c db.Country) bool {
+		return c.Code == req.Country
+	}) {
+		err := fmt.Errorf("movie is banned in country with code %s", req.Country)
+		ctx.JSON(http.StatusUnprocessableEntity, errResponse(err))
+		return
+	}
+
+	arg := db.SaveUserMovieParams{
+		UserID:  req.UserID,
+		MovieID: req.MovieID,
+	}
+
+	err = server.store.SaveUserMovie(ctx, arg)
+	if err != nil {
+		if pqErr, ok := err.(*pq.Error); ok {
+			switch pqErr.Code.Name() {
+			case "unique_violation", "foreign_key_violation":
+				ctx.JSON(http.StatusConflict, gin.H{"error": "this movie already exist in user saved movies."})
+				return
+			}
+		}
+
+		ctx.JSON(http.StatusInternalServerError, errResponse(err))
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"result": "movie saved."})
 }

@@ -35,8 +35,8 @@ func (server *Server) setRouter() {
 	router.GET("/genres", server.ListGenres)
 	router.GET("/movies", server.ListMovies)
 	router.GET("/movies/favorite", server.ListFavoriteMovies)
-	
-	// router.POST("/movies/favorite", server.AddFavoriteMovie)
+
+	router.POST("/movies/favorite", server.AddFavoriteMovie)
 	// router.DELETE("/movies/favorite", server.RemoveFavoriteMovie)
 
 
