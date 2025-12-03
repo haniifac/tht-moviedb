@@ -27,6 +27,7 @@ type Querier interface {
 	GetMovie(ctx context.Context, id int64) (Movie, error)
 	GetSavedMovie(ctx context.Context, arg GetSavedMovieParams) (SavedMovie, error)
 	GetUser(ctx context.Context, id int64) (User, error)
+	GetUserSavedMovie(ctx context.Context, arg GetUserSavedMovieParams) (SavedMovie, error)
 	ListActorMovies(ctx context.Context, actorID int64) ([]Movie, error)
 	ListActors(ctx context.Context) ([]Actor, error)
 	ListCountries(ctx context.Context) ([]Country, error)

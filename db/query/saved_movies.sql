@@ -6,6 +6,16 @@ VALUES ($1, $2);
 DELETE FROM saved_movies
 WHERE user_id = $1 AND movie_id = $2;
 
+-- name: GetUserSavedMovie :one
+SELECT 
+    sm.user_id,
+    sm.movie_id,
+    sm.date_added
+FROM saved_movies sm
+WHERE 
+    sm.user_id = $1
+    AND sm.movie_id = $2;
+
 -- name: ListUserSavedMoviesAsc :many
 SELECT 
     m.id,

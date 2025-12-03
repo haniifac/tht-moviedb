@@ -15,7 +15,7 @@ type ListGenresRequest struct {
 func (server *Server) ListGenres(ctx *gin.Context) {
 	var req ListGenresRequest
 	if err := ctx.ShouldBindQuery(&req); err != nil {
-		ctx.JSON(http.StatusBadRequest, errResponse(err))
+		ctx.JSON(http.StatusBadRequest, errResponse(err, statusCode(http.StatusBadRequest), "Invalid request parameter"))
 		return
 	}
 
@@ -37,7 +37,7 @@ func (server *Server) ListGenres(ctx *gin.Context) {
 
 	genres, err := server.store.ListGenres(ctx, arg)
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, errResponse(err))
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
 		return
 	}
 

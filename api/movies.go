@@ -1,6 +1,8 @@
 package api
 
 import (
+	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -8,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	db "github.com/haniifac/db/sqlc"
+	c "github.com/haniifac/error"
 	"github.com/lib/pq"
 )
 
@@ -42,10 +45,15 @@ type AddFavoriteMovieRequest struct {
 	MovieID int64  `json:"movie_id"`
 }
 
+type RemoveFavoriteMovieRequest struct {
+	UserID  int64 `json:"user_id"`
+	MovieID int64 `json:"movie_id"`
+}
+
 func (server *Server) ListMovies(ctx *gin.Context) {
 	var req ListMoviesRequest
 	if err := ctx.ShouldBindQuery(&req); err != nil {
-		ctx.JSON(http.StatusBadRequest, errResponse(err))
+		ctx.JSON(http.StatusBadRequest, errResponse(err, statusCode(http.StatusBadRequest), "Invalid request parameter"))
 		return
 	}
 
@@ -76,7 +84,7 @@ func (server *Server) ListMovies(ctx *gin.Context) {
 
 	movies, err := server.store.ListMovies(ctx, arg)
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, errResponse(err))
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
 		return
 	}
 
@@ -86,7 +94,7 @@ func (server *Server) ListMovies(ctx *gin.Context) {
 func (server *Server) ListFavoriteMovies(ctx *gin.Context) {
 	var req ListFavoriteMoviesRequest
 	if err := ctx.ShouldBindQuery(&req); err != nil {
-		ctx.JSON(http.StatusBadRequest, errResponse(err))
+		ctx.JSON(http.StatusBadRequest, errResponse(err, statusCode(http.StatusBadRequest), "Invalid request parameter"))
 		return
 	}
 
@@ -124,7 +132,7 @@ func (server *Server) favoriteMoviesAscending(ctx *gin.Context, req ListFavorite
 
 	res, err := server.store.ListUserSavedMoviesAsc(ctx, arg)
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, errResponse(err))
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
 	}
 
 	ctx.JSON(http.StatusOK, res)
@@ -140,7 +148,7 @@ func (server *Server) favoriteMoviesDescending(ctx *gin.Context, req ListFavorit
 
 	res, err := server.store.ListUserSavedMoviesDesc(ctx, arg)
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, errResponse(err))
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
 	}
 
 	ctx.JSON(http.StatusOK, res)
@@ -150,19 +158,19 @@ func (server *Server) AddFavoriteMovie(ctx *gin.Context) {
 	var req AddFavoriteMovieRequest
 	err := ctx.ShouldBindJSON(&req)
 	if err != nil {
-		ctx.JSON(http.StatusBadRequest, errResponse(err))
+		ctx.JSON(http.StatusBadRequest, errResponse(err, statusCode(http.StatusBadRequest), "Invalid request parameter"))
 	}
 
 	ma, err := server.store.ListMovieAvailability(ctx, req.MovieID)
 	if err != nil {
-		ctx.JSON(http.StatusNotFound, errResponse(err))
+		ctx.JSON(http.StatusNotFound, errResponse(err, statusCode(http.StatusNotFound), "Movie unavailable"))
 	}
 
 	if !slices.ContainsFunc(ma, func(c db.Country) bool {
 		return c.Code == req.Country
 	}) {
-		err := fmt.Errorf("movie is banned in country with code %s", req.Country)
-		ctx.JSON(http.StatusUnprocessableEntity, errResponse(err))
+		errMsg := fmt.Errorf("movie is banned in country with code %s", req.Country)
+		ctx.JSON(http.StatusUnprocessableEntity, errResponse(errors.New("movie banned"), c.UNAVAILABLE_IN_COUNTRY.String(), errMsg.Error()))
 		return
 	}
 
@@ -176,13 +184,52 @@ func (server *Server) AddFavoriteMovie(ctx *gin.Context) {
 		if pqErr, ok := err.(*pq.Error); ok {
 			switch pqErr.Code.Name() {
 			case "unique_violation", "foreign_key_violation":
-				ctx.JSON(http.StatusConflict, gin.H{"error": "this movie already exist in user saved movies."})
+				errMsg := fmt.Errorf("this movie already exist in user saved movies")
+				ctx.JSON(http.StatusConflict, errResponse(err, c.DUPLICATED_SAVE.String(), errMsg.Error()))
 				return
 			}
 		}
 
-		ctx.JSON(http.StatusInternalServerError, errResponse(err))
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
 	}
 
-	ctx.JSON(http.StatusOK, gin.H{"result": "movie saved."})
+	ctx.JSON(http.StatusOK, gin.H{"message": "Movie saved to favorite."})
+}
+
+func (server *Server) RemoveFavoriteMovie(ctx *gin.Context) {
+	var req RemoveFavoriteMovieRequest
+	err := ctx.ShouldBindJSON(&req)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, errResponse(err, statusCode(http.StatusBadRequest), "Invalid request parameter"))
+		return
+	}
+
+	_, err = server.store.GetUserSavedMovie(ctx, db.GetUserSavedMovieParams{
+		UserID:  req.UserID,
+		MovieID: req.MovieID,
+	})
+
+	if err != nil {
+		if err == sql.ErrNoRows {
+			ctx.JSON(http.StatusNotFound, errResponse(err, statusCode(http.StatusNotFound), "Movie not available in user favorite"))
+			return
+		}
+
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
+		return
+	}
+
+	err = server.store.RemoveUserMovie(ctx, db.RemoveUserMovieParams{
+		UserID:  req.UserID,
+		MovieID: req.MovieID,
+	})
+
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{
+		"message": "Favorite movie deleted successfully.",
+	})
 }

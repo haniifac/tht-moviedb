@@ -1,6 +1,9 @@
 package api
 
 import (
+	"net/http"
+	"strings"
+
 	"github.com/gin-gonic/gin"
 	db "github.com/haniifac/db/store"
 	"github.com/haniifac/util"
@@ -35,10 +38,8 @@ func (server *Server) setRouter() {
 	router.GET("/genres", server.ListGenres)
 	router.GET("/movies", server.ListMovies)
 	router.GET("/movies/favorite", server.ListFavoriteMovies)
-
 	router.POST("/movies/favorite", server.AddFavoriteMovie)
-	// router.DELETE("/movies/favorite", server.RemoveFavoriteMovie)
-
+	router.DELETE("/movies/favorite", server.RemoveFavoriteMovie)
 
 	server.router = router
 }
@@ -48,8 +49,28 @@ func (server *Server) Start(address string) error {
 	return err
 }
 
-func errResponse(err error) gin.H {
+func errResponse(err error, code string, msg string) gin.H {
 	return gin.H{
-		"error": err.Error(),
+		"error": gin.H{
+			"code":    code,
+			"message": msg,
+			"details": err.Error(),
+		},
 	}
+}
+
+func statusCode(status int) string {
+	txt := http.StatusText(status)
+
+	var sb strings.Builder
+	words := strings.Fields(strings.ToUpper(txt))
+
+	for i, word := range words {
+		if i > 0 {
+			sb.WriteByte('_')
+		}
+		sb.WriteString(word)
+	}
+
+	return sb.String()
 }

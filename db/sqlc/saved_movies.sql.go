@@ -27,6 +27,29 @@ func (q *Queries) GetSavedMovie(ctx context.Context, arg GetSavedMovieParams) (S
 	return i, err
 }
 
+const getUserSavedMovie = `-- name: GetUserSavedMovie :one
+SELECT 
+    sm.user_id,
+    sm.movie_id,
+    sm.date_added
+FROM saved_movies sm
+WHERE 
+    sm.user_id = $1
+    AND sm.movie_id = $2
+`
+
+type GetUserSavedMovieParams struct {
+	UserID  int64 `json:"user_id"`
+	MovieID int64 `json:"movie_id"`
+}
+
+func (q *Queries) GetUserSavedMovie(ctx context.Context, arg GetUserSavedMovieParams) (SavedMovie, error) {
+	row := q.db.QueryRowContext(ctx, getUserSavedMovie, arg.UserID, arg.MovieID)
+	var i SavedMovie
+	err := row.Scan(&i.UserID, &i.MovieID, &i.DateAdded)
+	return i, err
+}
+
 const listUserSavedMoviesAsc = `-- name: ListUserSavedMoviesAsc :many
 SELECT 
     m.id,

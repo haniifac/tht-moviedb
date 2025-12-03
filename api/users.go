@@ -17,13 +17,13 @@ type CreateUserRequest struct {
 func (server *Server) CreateUser(ctx *gin.Context) {
 	var req CreateUserRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		ctx.JSON(http.StatusBadRequest, errResponse(err))
+		ctx.JSON(http.StatusBadRequest, errResponse(err, statusCode(http.StatusBadRequest), "Invalid request parameter"))
 		return
 	}
 
 	birthDate, err := time.Parse("2006-01-02", req.Birthdate)
 	if err != nil {
-		ctx.JSON(http.StatusBadRequest, errResponse(err))
+		ctx.JSON(http.StatusBadRequest, errResponse(err, statusCode(http.StatusBadRequest), "Invalid request parameter"))
 		return
 	}
 
@@ -37,12 +37,12 @@ func (server *Server) CreateUser(ctx *gin.Context) {
 		if pqErr, ok := err.(*pq.Error); ok {
 			switch pqErr.Code.Name() {
 			case "unique_violation", "foreign_key_violation":
-				ctx.JSON(http.StatusForbidden, errResponse(err))
+				ctx.JSON(http.StatusForbidden, errResponse(err, statusCode(http.StatusForbidden), "User already available"))
 				return
 			}
 		}
 
-		ctx.JSON(http.StatusInternalServerError, errResponse(err))
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
 		return
 	}
 
