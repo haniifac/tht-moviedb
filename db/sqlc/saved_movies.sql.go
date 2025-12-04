@@ -9,6 +9,28 @@ import (
 	"context"
 )
 
+const countUserSavedMovies = `-- name: CountUserSavedMovies :one
+SELECT COUNT(*)
+FROM saved_movies sm
+JOIN movie_availability ma
+    ON ma.movie_id = sm.movie_id
+WHERE 
+    sm.user_id = $1
+    AND ma.country_code = $2
+`
+
+type CountUserSavedMoviesParams struct {
+	UserID      int64  `json:"user_id"`
+	CountryCode string `json:"country_code"`
+}
+
+func (q *Queries) CountUserSavedMovies(ctx context.Context, arg CountUserSavedMoviesParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countUserSavedMovies, arg.UserID, arg.CountryCode)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getSavedMovie = `-- name: GetSavedMovie :one
 SELECT user_id, movie_id, date_added
 FROM saved_movies

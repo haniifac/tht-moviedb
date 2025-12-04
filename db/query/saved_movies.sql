@@ -48,6 +48,15 @@ WHERE
 ORDER BY m.year DESC
 LIMIT $3 OFFSET $4;
 
+-- name: CountUserSavedMovies :one
+SELECT COUNT(*)
+FROM saved_movies sm
+JOIN movie_availability ma
+    ON ma.movie_id = sm.movie_id
+WHERE 
+    sm.user_id = $1
+    AND ma.country_code = $2;
+
 -- name: GetSavedMovie :one
 SELECT *
 FROM saved_movies

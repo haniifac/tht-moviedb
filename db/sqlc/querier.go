@@ -13,6 +13,7 @@ type Querier interface {
 	AddMovieAvailability(ctx context.Context, arg AddMovieAvailabilityParams) error
 	CountGenres(ctx context.Context) (int64, error)
 	CountMovies(ctx context.Context, arg CountMoviesParams) (int64, error)
+	CountUserSavedMovies(ctx context.Context, arg CountUserSavedMoviesParams) (int64, error)
 	CreateActor(ctx context.Context, name string) (Actor, error)
 	CreateCountry(ctx context.Context, arg CreateCountryParams) (Country, error)
 	CreateGenre(ctx context.Context, name string) (Genre, error)

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"math"
 	"net/http"
 	"strings"
 
@@ -61,10 +62,11 @@ func errResponse(err error, code string, msg string) gin.H {
 
 func listResponse(data any, page int, size int, total int) gin.H {
 	return gin.H{
-		"data":      data,
-		"page":      page,
-		"page_size": size,
-		"total":     total,
+		"data":       data,
+		"page":       page,
+		"page_size":  size,
+		"total":      total,
+		"total_page": math.Ceil(float64(total) / float64(size)),
 	}
 }
 
