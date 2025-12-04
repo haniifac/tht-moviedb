@@ -20,11 +20,20 @@ WHERE
     AND m.genre_id = $2
 ORDER BY 
     m.year * CASE 
-        WHEN @sort = 'ASC'  THEN 1
-        WHEN @sort = 'DESC' THEN -1
+        WHEN @sort::text = 'ASC'  THEN 1
+        WHEN @sort::text = 'DESC' THEN -1
         ELSE -1
     END
 LIMIT $3 OFFSET $4;
+
+-- name: CountMovies :one
+SELECT COUNT(*)
+FROM movies m
+JOIN movie_availability ma
+    ON ma.movie_id = m.id
+WHERE 
+    ma.country_code = $1
+    AND m.genre_id = $2;
 
 -- name: UpdateMovie :one
 UPDATE movies

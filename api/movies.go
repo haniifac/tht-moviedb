@@ -15,14 +15,11 @@ import (
 )
 
 type ListMoviesRequest struct {
-	Country string `form:"country" binding:"required,len=2"`  // ISO-3166-1 alpha-2
-	GenreID int64  `form:"genre_id" binding:"required,min=1"` // genre id
-	// Page     int32  `form:"page" binding:"min=1"`              // default = 1
-	// PageSize int32  `form:"page_size" binding:"min=1,max=100"` // default = 20
-	Page     int32 `form:"page"`                        // default = 1
-	PageSize int32 `form:"page_size" binding:"max=100"` // default = 20
-	// Sort     string `form:"sort" binding:"oneof=year -year"`   // default = -year
-	Sort string `form:"sort"` // default = -year
+	Country  string `form:"country" binding:"required,len=2"`              // ISO-3166-1 alpha-2 country code
+	GenreID  int64  `form:"genre_id" binding:"required,min=1"`             // genre id
+	Page     int32  `form:"page,default=1" binding:"min=1"`                // default = 1
+	PageSize int32  `form:"page_size,default=20" binding:"min=1,max=100"`  // default = 20
+	Sort     string `form:"sort,default=-year" binding:"oneof=year -year"` // default = -year
 }
 
 type ListFavoriteMoviesRequest struct {
@@ -57,17 +54,6 @@ func (server *Server) ListMovies(ctx *gin.Context) {
 		return
 	}
 
-	// Apply defaults
-	if req.Page == 0 {
-		req.Page = 1
-	}
-	if req.PageSize == 0 {
-		req.PageSize = 20
-	}
-	if req.Sort == "" {
-		req.Sort = "-year"
-	}
-
 	// validate sort value to have only "-year" or "year"
 	sortDir := "DESC"
 	if req.Sort == "year" {
@@ -82,13 +68,22 @@ func (server *Server) ListMovies(ctx *gin.Context) {
 		Sort:        sortDir,
 	}
 
+	total, err := server.store.CountMovies(ctx, db.CountMoviesParams{
+		CountryCode: req.Country,
+		GenreID:     req.GenreID,
+	})
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
+		return
+	}
+
 	movies, err := server.store.ListMovies(ctx, arg)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
 		return
 	}
 
-	ctx.JSON(http.StatusOK, movies)
+	ctx.JSON(http.StatusOK, listResponse(movies, int(req.Page), int(req.PageSize), int(total)))
 }
 
 func (server *Server) ListFavoriteMovies(ctx *gin.Context) {

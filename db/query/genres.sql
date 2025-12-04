@@ -12,6 +12,9 @@ SELECT * FROM genres
 ORDER BY id
 LIMIT $1 OFFSET $2;
 
+-- name: CountGenres :one
+SELECT COUNT(*) FROM genres;
+
 -- name: UpdateGenre :one
 UPDATE genres
 SET name = $2

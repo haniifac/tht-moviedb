@@ -59,6 +59,15 @@ func errResponse(err error, code string, msg string) gin.H {
 	}
 }
 
+func listResponse(data any, page int, size int, total int) gin.H {
+	return gin.H{
+		"data":      data,
+		"page":      page,
+		"page_size": size,
+		"total":     total,
+	}
+}
+
 func statusCode(status int) string {
 	txt := http.StatusText(status)
 

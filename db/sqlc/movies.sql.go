@@ -9,6 +9,28 @@ import (
 	"context"
 )
 
+const countMovies = `-- name: CountMovies :one
+SELECT COUNT(*)
+FROM movies m
+JOIN movie_availability ma
+    ON ma.movie_id = m.id
+WHERE 
+    ma.country_code = $1
+    AND m.genre_id = $2
+`
+
+type CountMoviesParams struct {
+	CountryCode string `json:"country_code"`
+	GenreID     int64  `json:"genre_id"`
+}
+
+func (q *Queries) CountMovies(ctx context.Context, arg CountMoviesParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countMovies, arg.CountryCode, arg.GenreID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createMovie = `-- name: CreateMovie :one
 INSERT INTO movies (title, year, genre_id)
 VALUES ($1, $2, $3)
@@ -73,19 +95,19 @@ WHERE
     AND m.genre_id = $2
 ORDER BY 
     m.year * CASE 
-        WHEN $5 = 'ASC'  THEN 1
-        WHEN $5 = 'DESC' THEN -1
+        WHEN $5::text = 'ASC'  THEN 1
+        WHEN $5::text = 'DESC' THEN -1
         ELSE -1
     END
 LIMIT $3 OFFSET $4
 `
 
 type ListMoviesParams struct {
-	CountryCode string      `json:"country_code"`
-	GenreID     int64       `json:"genre_id"`
-	Limit       int32       `json:"limit"`
-	Offset      int32       `json:"offset"`
-	Sort        interface{} `json:"sort"`
+	CountryCode string `json:"country_code"`
+	GenreID     int64  `json:"genre_id"`
+	Limit       int32  `json:"limit"`
+	Offset      int32  `json:"offset"`
+	Sort        string `json:"sort"`
 }
 
 type ListMoviesRow struct {

@@ -35,11 +35,17 @@ func (server *Server) ListGenres(ctx *gin.Context) {
 		Offset: pageSize * (page - 1),
 	}
 
+	total, err := server.store.CountGenres(ctx)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
+		return
+	}
+
 	genres, err := server.store.ListGenres(ctx, arg)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
 		return
 	}
 
-	ctx.JSON(http.StatusOK, genres)
+	ctx.JSON(http.StatusOK, listResponse(genres, int(page), int(pageSize), int(total)))
 }
