@@ -38,20 +38,23 @@ func NewServer(config util.Config, store db.Store) (*Server, error) {
 func (server *Server) setRouter() {
 	router := gin.Default()
 
-	// router
+	// health check
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "available"})
 	})
 
+	// public routes
 	router.POST("/users", server.CreateUser)
 	router.POST("/login", server.loginUser)
 	router.POST("/refresh", server.renewAccessToken)
 
-	router.GET("/genres", server.ListGenres)
-	router.GET("/movies", server.ListMovies)
-	router.GET("/movies/favorite", server.ListFavoriteMovies)
-	router.POST("/movies/favorite", server.AddFavoriteMovie)
-	router.DELETE("/movies/favorite", server.RemoveFavoriteMovie)
+	// private routes
+	authRoutes := router.Group("/", server.authMiddleware(server.token))
+	authRoutes.GET("/genres", server.ListGenres)
+	authRoutes.GET("/movies", server.ListMovies)
+	authRoutes.GET("/movies/favorite", server.ListFavoriteMovies)
+	authRoutes.POST("/movies/favorite", server.AddFavoriteMovie)
+	authRoutes.DELETE("/movies/favorite", server.RemoveFavoriteMovie)
 
 	server.router = router
 }
