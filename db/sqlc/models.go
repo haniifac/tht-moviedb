@@ -6,6 +6,8 @@ package db
 
 import (
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type Actor struct {
@@ -46,8 +48,20 @@ type SavedMovie struct {
 	DateAdded time.Time `json:"date_added"`
 }
 
+type Session struct {
+	ID           uuid.UUID `json:"id"`
+	Email        string    `json:"email"`
+	RefreshToken string    `json:"refresh_token"`
+	IpAddress    string    `json:"ip_address"`
+	CreatedAt    time.Time `json:"created_at"`
+	ExpiresAt    time.Time `json:"expires_at"`
+	IsBlocked    bool      `json:"is_blocked"`
+}
+
 type User struct {
-	ID          int64     `json:"id"`
-	Name        string    `json:"name"`
-	DateOfBirth time.Time `json:"date_of_birth"`
+	ID             int64     `json:"id"`
+	Email          string    `json:"email"`
+	Name           string    `json:"name"`
+	DateOfBirth    time.Time `json:"date_of_birth"`
+	HashedPassword string    `json:"hashed_password"`
 }

@@ -3,7 +3,7 @@ package db
 import (
 	"database/sql"
 
-	sqlc "github.com/haniifac/db/sqlc"
+	sqlc "github.com/haniifac/moviesdiscovery/db/sqlc"
 )
 
 type Store interface {

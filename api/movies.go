@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	db "github.com/haniifac/db/sqlc"
-	c "github.com/haniifac/error"
+	db "github.com/haniifac/moviesdiscovery/db/sqlc"
+	c "github.com/haniifac/moviesdiscovery/error"
 	"github.com/lib/pq"
 )
 

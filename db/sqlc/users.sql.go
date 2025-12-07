@@ -12,22 +12,37 @@ import (
 
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (
+    email,
     name,
-    date_of_birth
+    date_of_birth,
+    hashed_password
 ) VALUES (
-    $1, $2
-) RETURNING id, name, date_of_birth
+    $1, $2, $3, $4
+) RETURNING id, email, name, date_of_birth, hashed_password
 `
 
 type CreateUserParams struct {
-	Name        string    `json:"name"`
-	DateOfBirth time.Time `json:"date_of_birth"`
+	Email          string    `json:"email"`
+	Name           string    `json:"name"`
+	DateOfBirth    time.Time `json:"date_of_birth"`
+	HashedPassword string    `json:"hashed_password"`
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, createUser, arg.Name, arg.DateOfBirth)
+	row := q.db.QueryRowContext(ctx, createUser,
+		arg.Email,
+		arg.Name,
+		arg.DateOfBirth,
+		arg.HashedPassword,
+	)
 	var i User
-	err := row.Scan(&i.ID, &i.Name, &i.DateOfBirth)
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.DateOfBirth,
+		&i.HashedPassword,
+	)
 	return i, err
 }
 
@@ -41,18 +56,41 @@ func (q *Queries) DeleteUser(ctx context.Context, id int64) error {
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, name, date_of_birth FROM users WHERE id = $1 LIMIT 1
+SELECT id, email, name, date_of_birth, hashed_password FROM users WHERE id = $1 LIMIT 1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id int64) (User, error) {
 	row := q.db.QueryRowContext(ctx, getUser, id)
 	var i User
-	err := row.Scan(&i.ID, &i.Name, &i.DateOfBirth)
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.DateOfBirth,
+		&i.HashedPassword,
+	)
+	return i, err
+}
+
+const getUserByEmail = `-- name: GetUserByEmail :one
+SELECT id, email, name, date_of_birth, hashed_password FROM users WHERE email = $1 LIMIT 1
+`
+
+func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
+	row := q.db.QueryRowContext(ctx, getUserByEmail, email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.DateOfBirth,
+		&i.HashedPassword,
+	)
 	return i, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, name, date_of_birth FROM users
+SELECT id, email, name, date_of_birth, hashed_password FROM users
 WHERE id = $1
 ORDER BY id LIMIT $2 OFFSET $3
 `
@@ -72,7 +110,13 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, e
 	items := []User{}
 	for rows.Next() {
 		var i User
-		if err := rows.Scan(&i.ID, &i.Name, &i.DateOfBirth); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Name,
+			&i.DateOfBirth,
+			&i.HashedPassword,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

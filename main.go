@@ -4,9 +4,9 @@ import (
 	"database/sql"
 	"log"
 
-	"github.com/haniifac/api"
-	db "github.com/haniifac/db/store"
-	"github.com/haniifac/util"
+	"github.com/haniifac/moviesdiscovery/api"
+	db "github.com/haniifac/moviesdiscovery/db/store"
+	"github.com/haniifac/moviesdiscovery/util"
 )
 
 func main() {

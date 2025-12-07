@@ -6,6 +6,8 @@ package db
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 type Querier interface {
@@ -18,6 +20,7 @@ type Querier interface {
 	CreateCountry(ctx context.Context, arg CreateCountryParams) (Country, error)
 	CreateGenre(ctx context.Context, name string) (Genre, error)
 	CreateMovie(ctx context.Context, arg CreateMovieParams) (Movie, error)
+	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteActor(ctx context.Context, id int64) error
 	DeleteCountry(ctx context.Context, code string) error
@@ -29,7 +32,9 @@ type Querier interface {
 	GetGenre(ctx context.Context, id int64) (Genre, error)
 	GetMovie(ctx context.Context, id int64) (Movie, error)
 	GetSavedMovie(ctx context.Context, arg GetSavedMovieParams) (SavedMovie, error)
+	GetSession(ctx context.Context, id uuid.UUID) (Session, error)
 	GetUser(ctx context.Context, id int64) (User, error)
+	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserSavedMovie(ctx context.Context, arg GetUserSavedMovieParams) (SavedMovie, error)
 	ListActorMovies(ctx context.Context, actorID int64) ([]Movie, error)
 	ListActors(ctx context.Context) ([]Actor, error)

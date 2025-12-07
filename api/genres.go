@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	db "github.com/haniifac/db/sqlc"
+	db "github.com/haniifac/moviesdiscovery/db/sqlc"
 )
 
 type ListGenresRequest struct {
