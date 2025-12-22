@@ -8,6 +8,7 @@ import (
 
 type Store interface {
 	sqlc.Querier
+	Ping() error
 }
 
 type SQLStore struct {
@@ -20,4 +21,8 @@ func NewStore(db *sql.DB) Store {
 		db:      db,
 		Queries: sqlc.New(db),
 	}
+}
+
+func (s *SQLStore) Ping() error {
+	return s.db.Ping()
 }
