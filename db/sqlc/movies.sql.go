@@ -82,6 +82,32 @@ func (q *Queries) GetMovie(ctx context.Context, id int64) (Movie, error) {
 	return i, err
 }
 
+const getMovieWithGenre = `-- name: GetMovieWithGenre :one
+SELECT m.id, m.title, m.year, g.name as genre_name
+FROM movies m
+JOIN genres g ON g.id = m.genre_id
+WHERE m.id = $1
+`
+
+type GetMovieWithGenreRow struct {
+	ID        int64  `json:"id"`
+	Title     string `json:"title"`
+	Year      int16  `json:"year"`
+	GenreName string `json:"genre_name"`
+}
+
+func (q *Queries) GetMovieWithGenre(ctx context.Context, id int64) (GetMovieWithGenreRow, error) {
+	row := q.db.QueryRowContext(ctx, getMovieWithGenre, id)
+	var i GetMovieWithGenreRow
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Year,
+		&i.GenreName,
+	)
+	return i, err
+}
+
 const listMovies = `-- name: ListMovies :many
 SELECT 
     m.id,

@@ -46,3 +46,9 @@ RETURNING *;
 -- name: DeleteMovie :exec
 DELETE FROM movies
 WHERE id = $1;
+
+-- name: GetMovieWithGenre :one
+SELECT m.id, m.title, m.year, g.name as genre_name
+FROM movies m
+JOIN genres g ON g.id = m.genre_id
+WHERE m.id = $1;

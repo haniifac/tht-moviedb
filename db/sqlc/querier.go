@@ -31,6 +31,8 @@ type Querier interface {
 	GetCountry(ctx context.Context, code string) (Country, error)
 	GetGenre(ctx context.Context, id int64) (Genre, error)
 	GetMovie(ctx context.Context, id int64) (Movie, error)
+	GetMovieSuggestions(ctx context.Context, arg GetMovieSuggestionsParams) ([]GetMovieSuggestionsRow, error)
+	GetMovieWithGenre(ctx context.Context, id int64) (GetMovieWithGenreRow, error)
 	GetSavedMovie(ctx context.Context, arg GetSavedMovieParams) (SavedMovie, error)
 	GetSession(ctx context.Context, id uuid.UUID) (Session, error)
 	GetUser(ctx context.Context, id int64) (User, error)

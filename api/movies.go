@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	db "github.com/haniifac/moviesdiscovery/db/sqlc"
 	c "github.com/haniifac/moviesdiscovery/error"
+	"github.com/haniifac/moviesdiscovery/token"
 	"github.com/lib/pq"
 )
 
@@ -45,6 +46,24 @@ type AddFavoriteMovieRequest struct {
 type RemoveFavoriteMovieRequest struct {
 	UserID  int64 `json:"user_id"`
 	MovieID int64 `json:"movie_id"`
+}
+
+type GetMovieSuggestionRequest struct {
+	Country string `form:"country" binding:"required,len=2"`
+	Limit   int32  `form:"limit,default=10" binding:"min=1,max=20"`
+}
+
+type GetMovieDetailsRequest struct {
+	ID int64 `uri:"id" binding:"required,min=1"`
+}
+
+type GetMovieDetailsResponse struct {
+	ID        int64    `json:"id"`
+	Title     string   `json:"title"`
+	Year      int32    `json:"year"`
+	Genre     string   `json:"genre"`
+	Countries []string `json:"countries"`
+	Cast      []string `json:"cast"`
 }
 
 func (server *Server) ListMovies(ctx *gin.Context) {
@@ -227,4 +246,91 @@ func (server *Server) RemoveFavoriteMovie(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{
 		"message": "Favorite movie deleted successfully.",
 	})
+}
+
+func (server *Server) GetMovieSuggestion(ctx *gin.Context) {
+	var req GetMovieSuggestionRequest
+	if err := ctx.ShouldBindQuery(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, errResponse(err, statusCode(http.StatusBadRequest), "Invalid request parameter"))
+		return
+	}
+
+	authPayload := ctx.MustGet(authorizationPayloadKey).(*token.Payload)
+	user, err := server.store.GetUserByEmail(ctx, authPayload.Email)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			ctx.JSON(http.StatusNotFound, errResponse(err, statusCode(http.StatusNotFound), "User not found"))
+			return
+		}
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
+		return
+	}
+
+	suggestions, err := server.store.GetMovieSuggestions(ctx, db.GetMovieSuggestionsParams{
+		CountryCode: req.Country,
+		UserID:      user.ID,
+		Limit:       req.Limit,
+	})
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
+		return
+	}
+
+	if len(suggestions) == 0 {
+		ctx.JSON(http.StatusNotFound, errResponse(sql.ErrNoRows, statusCode(http.StatusNotFound), "No movie suggestions available"))
+		return
+	}
+
+	ctx.JSON(http.StatusOK, successResponse(suggestions, "Movie suggestions"))
+}
+
+func (server *Server) GetMovieDetails(ctx *gin.Context) {
+	var req GetMovieDetailsRequest
+	if err := ctx.ShouldBindUri(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, errResponse(err, statusCode(http.StatusBadRequest), "Invalid request parameter"))
+		return
+	}
+
+	movie, err := server.store.GetMovieWithGenre(ctx, req.ID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			ctx.JSON(http.StatusNotFound, errResponse(err, statusCode(http.StatusNotFound), "Movie not found"))
+			return
+		}
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
+		return
+	}
+
+	countries, err := server.store.ListMovieAvailability(ctx, req.ID)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
+		return
+	}
+
+	countryCodes := make([]string, len(countries))
+	for i, c := range countries {
+		countryCodes[i] = c.Code
+	}
+
+	actors, err := server.store.ListMovieActors(ctx, req.ID)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, errResponse(err, statusCode(http.StatusInternalServerError), "Internal server error"))
+		return
+	}
+
+	actorNames := make([]string, len(actors))
+	for i, a := range actors {
+		actorNames[i] = a.Name
+	}
+
+	response := GetMovieDetailsResponse{
+		ID:        movie.ID,
+		Title:     movie.Title,
+		Year:      int32(movie.Year),
+		Genre:     movie.GenreName,
+		Countries: countryCodes,
+		Cast:      actorNames,
+	}
+
+	ctx.JSON(http.StatusOK, successResponse(response, "Success get movie details"))
 }

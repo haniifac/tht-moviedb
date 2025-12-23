@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"net/http"
@@ -17,6 +18,7 @@ type Server struct {
 	router *gin.Engine
 	store  db.Store
 	token  token.Maker
+	server *http.Server
 }
 
 func NewServer(config util.Config, store db.Store) (*Server, error) {
@@ -40,13 +42,18 @@ func (server *Server) setRouter() {
 
 	// health check
 	router.GET("/health", func(c *gin.Context) {
-		c.JSON(200, gin.H{"status": "available"})
+		if err := server.store.Ping(); err != nil {
+			c.JSON(503, gin.H{"status": "unavailable", "database": "down"})
+			return
+		}
+		c.JSON(200, gin.H{"status": "available", "database": "up"})
 	})
 
 	// public routes
 	router.POST("/users", server.CreateUser)
 	router.POST("/login", server.loginUser)
 	router.POST("/refresh", server.renewAccessToken)
+	router.GET("/movies/:id", server.GetMovieDetails)
 
 	// private routes
 	authRoutes := router.Group("/", server.authMiddleware(server.token))
@@ -55,13 +62,22 @@ func (server *Server) setRouter() {
 	authRoutes.GET("/movies/favorite", server.ListFavoriteMovies)
 	authRoutes.POST("/movies/favorite", server.AddFavoriteMovie)
 	authRoutes.DELETE("/movies/favorite", server.RemoveFavoriteMovie)
+	authRoutes.GET("/movies/suggestion", server.GetMovieSuggestion)
 
 	server.router = router
+
+	server.server = &http.Server{
+		Handler: router,
+	}
 }
 
 func (server *Server) Start(address string) error {
-	err := server.router.Run(address)
-	return err
+	server.server.Addr = address
+	return server.server.ListenAndServe()
+}
+
+func (server *Server) Shutdown(ctx context.Context) error {
+	return server.server.Shutdown(ctx)
 }
 
 func errResponse(err error, code string, msg string) gin.H {
